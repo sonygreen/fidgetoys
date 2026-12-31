@@ -10,7 +10,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'toy',privileges:{standard:true,se
 if(!app.commandLine.hasSwitch('user-data-dir'))app.setPath('userData',path.join(app.getPath('appData'),'Fidget'));
 if(!app.requestSingleInstanceLock())app.quit();
 
-let win,tray,extra=0,cfg={},live=null,seq=0,job=null;
+let win,tray,extra=0,cfg={},live=null,seq=0,job=null,treat=0,hold=null;
 const data=(...p)=>path.join(app.getPath('userData'),...p),mk=d=>(fs.mkdirSync(d,{recursive:true}),d),read=f=>{try{return fs.readFileSync(f,'utf8')}catch{return null}},json=f=>{try{return JSON.parse(read(f))}catch{return null}};
 const save=()=>{try{fs.writeFileSync(data('fidget.json'),JSON.stringify(cfg))}catch(e){console.error(e)}};
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),idOf=n=>'my-'+Buffer.from(n).toString('hex').slice(0,56);
@@ -39,7 +39,7 @@ async function sync(ask){
 function offline(on){cfg.offline=on;save();if(on)sync();else for(const f of(()=>{try{return fs.readdirSync(data('library'))}catch{return[]}})())if(f.endsWith('.html'))fs.rmSync(data('library',f),{force:true})}
 
 // Added to every toy: the window's bar shows or hides its controls, and errors are reported back.
-const HOOK=`<script>(()=>{const up=m=>parent.postMessage(m,'*');addEventListener('error',e=>up({fidgetError:String(e.message||'error').slice(0,1500)}));addEventListener('message',e=>{const d=e.data;if(e.source!==parent||!d||!d.fidget)return;if(d.ask){const o={};try{for(const k in localStorage)if(typeof localStorage[k]==='string'&&!/-(seen|presets)$/.test(k))o[k]=localStorage[k].slice(0,1500)}catch{}up({fidgetState:JSON.stringify(o).slice(0,3000)});return}const c=document.documentElement.classList;c.toggle('more',!!d.more);c.toggle('dark',!!d.dark);dispatchEvent(new Event('fidget'))});document.documentElement.classList.add('float');addEventListener('DOMContentLoaded',()=>{const m=document.querySelector('meta[name=fidget]');up({fidgetReady:1,controls:m?parseInt(m.content)||0:0})})})()</script>`;
+const HOOK=`<script>(()=>{const up=m=>parent.postMessage(m,'*');addEventListener('error',e=>up({fidgetError:String(e.message||'error').slice(0,1500)}));addEventListener('message',e=>{const d=e.data;if(e.source!==parent||!d||!d.fidget)return;if(d.ask){const o={};try{for(const k in localStorage)if(typeof localStorage[k]==='string'&&!/-(seen|presets)$/.test(k))o[k]=localStorage[k].slice(0,1500)}catch{}up({fidgetState:JSON.stringify(o).slice(0,3000)});return}const c=document.documentElement.classList;c.toggle('more',!!d.more);c.toggle('dark',!!d.dark);dispatchEvent(new Event('fidget'));if(d.treat)dispatchEvent(new Event('fidget-shake'))});document.documentElement.classList.add('float');addEventListener('DOMContentLoaded',()=>{const m=document.querySelector('meta[name=fidget]');up({fidgetReady:1,controls:m?parseInt(m.content)||0:0})})})()</script>`;
 async function serve(req){
   const u=new URL(req.url),send=(b,t)=>new Response(b,{headers:{'content-type':t,'cache-control':'no-store'}}),html='text/html; charset=utf-8';
   try{
@@ -50,12 +50,15 @@ async function serve(req){
     const h=await source(t);return send(/<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+HOOK):HOOK+h,html);
   }catch(e){return send(`<body style="font:15px system-ui;color:#fff;background:#262148;padding:20px;border-radius:18px">Couldn’t open this toy: ${String(e.message).replace(/[<&]/g,'')}.</body>`,html)}
 }
-const tell=()=>{const c=current();win?.webContents.send('state',{id:c.id,name:c.name,seq,dark:!!cfg.dark,more:extra>0,edited:!!c.edited,key:mac?'Option+Shift+F':'Alt+Shift+F'})},note=(text,busy=false)=>win?.webContents.send('chat',{text,busy,id:job?.id||current().id});
+const tell=()=>{const c=current();win?.webContents.send('state',{id:c.id,name:c.name,seq,treat,dark:!!cfg.dark,more:extra>0,edited:!!c.edited,key:mac?'Option+Shift+F':'Alt+Shift+F'})},note=(text,busy=false)=>win?.webContents.send('chat',{text,busy,id:job?.id||current().id});
 // Messages appear inside the toy window. A pop-up box would stop the whole app on a Mac until someone found it and clicked OK.
 function toast(text){showWin();win?.webContents.send('toast',text)}
 dialog.showErrorBox=(t,m)=>console.error(t,m);
 function dock(on){if(!mac)return;app.setActivationPolicy(on?'regular':'accessory');if(win?.isVisible())setTimeout(showWin,300)}
 function choose(id){if(extra)grow(0);cfg.toy=id;save();tell()}
+// Shaking the window: any other toy, opened with a random effect. Your saved settings for that toy are left alone.
+function surprise(){if(job)return;const c=current(),l=toys().filter(t=>t.id!==c.id&&(!t.mine||/fidget-shake/.test(read(t.file)||''))&&(cfg.offline!==false||!t.hosted||t.packed));if(!l.length)return;treat++;const t=l[Math.random()*l.length|0];if(extra){cfg.toy=t.id;save();tell()}else choose(t.id)}
+function drag(){if(!hold||!win)return;const p=screen.getCursorScreenPoint();win.setPosition(Math.round(p.x-hold.x),Math.round(p.y-hold.y))}
 function grow(n){const b=win.getBounds(),a=screen.getDisplayMatching(b).workArea,h=b.height-extra+n,w=n?Math.max(b.width,340):b.width;
   if(n)extra=Math.min(n,a.height-(b.height-extra));else extra=0;
   const H=Math.min(h,a.height),W=n?w:(cfg.w||b.width);if(n)cfg.w=b.width;
@@ -145,7 +148,7 @@ app.whenReady().then(()=>{
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-frame-navigate',e=>{if(!e.url.startsWith('toy://'))e.preventDefault()});
   const keep=()=>{if(extra)return;cfg.bounds=win.getBounds();save()};let t;for(const e of['move','resize'])win.on(e,()=>{clearTimeout(t);t=setTimeout(keep,400)});
   win.on('close',e=>{if(!app.quitting){e.preventDefault();win.hide()}});
-  ipcMain.on('ready',tell);ipcMain.on('hide',()=>win.hide());ipcMain.on('menu',()=>menu().popup({window:win}));
+  ipcMain.on('ready',tell);ipcMain.on('grab',()=>{const p=screen.getCursorScreenPoint(),b=win.getBounds();hold={x:p.x-b.x,y:p.y-b.y}});ipcMain.on('drag',drag);ipcMain.on('drop',()=>{drag();hold=null});ipcMain.on('shake',surprise);ipcMain.on('hide',()=>win.hide());ipcMain.on('menu',()=>menu().popup({window:win}));
   ipcMain.on('dark',()=>{cfg.dark=!cfg.dark;save();tell()});ipcMain.on('more',(e,n)=>{grow(extra?0:Math.max(0,Math.min(420,+n||0))+CHAT);tell()});
   ipcMain.on('ask',(e,d)=>request(d?.text,d?.state));ipcMain.on('stop',()=>{if(job){job.stop=true;job.p?.kill()}});ipcMain.on('toyError',(e,m)=>{if(job&&current().id===job.id)job.error=String(m).slice(0,1500)});
   win.loadURL('toy://shell/');win.once('ready-to-show',showWin);

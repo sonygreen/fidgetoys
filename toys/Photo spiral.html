@@ -132,7 +132,7 @@ function makeFX(src){let out,gl,P,T,W=0,H=0,quiet=9,dead=false,flip=0,tex;
 // Shared by every toy: remembered settings, tabs, view (zoom, orbit, 2D/3D), pointer handling and a draw loop that sleeps when nothing moves.
 const $=i=>document.getElementById(i),TAU=Math.PI*2,main=document.querySelector('main'),cv=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),el=(t,p)=>Object.assign(document.createElement(t),p),FOV=4;
-function kit(key,S,{sliders=[],buttons=[],hint='',sharp=1,modes=MODES.map(m=>m[0]),opName='Opacity',onLook,skip,orbit,maxZoom=12}){
+function kit(key,S,{sliders=[],buttons=[],hint='',hint3='',sharp=1,modes=MODES.map(m=>m[0]),opName='Opacity',onLook,skip,orbit,maxZoom=12}){
   S={pal:'Gallery',mode:'Normal',op:100,d3:false,fx:{},...S};
   try{const o=JSON.parse(localStorage.getItem(key));for(const k in S)if(o&&typeof o[k]===typeof S[k])S[k]=o[k]}catch{}
   if(!findPal(S.pal))S.pal='Gallery';if(!modes.includes(S.mode))S.mode='Normal';S.op=lim(S.op,0,100);S.fx=fxClean(S.fx);const FX=makeFX(cv);
@@ -146,7 +146,7 @@ function kit(key,S,{sliders=[],buttons=[],hint='',sharp=1,modes=MODES.map(m=>m[0
   const tb=[['Toy',toy],['Colors',color],['Effects',effects],['Presets',saved]].map(([n,p],i)=>{const b=el('button',{textContent:n});b.setAttribute('aria-pressed',!i);b.onclick=()=>{[toy,color,saved,effects].forEach(x=>x.classList.toggle('away',x!==p));tb.forEach(x=>x.setAttribute('aria-pressed',x===b))};return b});
   const d2=el('button',{id:'t2d',textContent:'2D'}),d3=el('button',{id:'t3d',textContent:'3D'}),rs=el('button',{innerHTML:HOME,title:'Recenter: reset zoom and angle'}),dice=el('button',{id:'dice',innerHTML:DICE,title:'Randomize'});rs.setAttribute('aria-label',rs.title);dice.setAttribute('aria-label','Randomize');
   d2.onclick=()=>set3(false);d3.onclick=()=>set3(true);rs.onclick=()=>{Object.assign(V,{tz:1,x:0,y:0,az:.45,el:.55});K.recenter?.();K.wake()};
-  const set3=v=>{S.d3=v;V.x=V.y=0;K.sync();save();K.onDim?.();K.wake()};syncs.push(()=>{d2.setAttribute('aria-pressed',!S.d3);d3.setAttribute('aria-pressed',S.d3)});
+  const set3=v=>{S.d3=v;if(v&&hint3)try{if(!localStorage.getItem(key+'-seen3')){localStorage.setItem(key+'-seen3','1');h.textContent=(matchMedia('(pointer:coarse)').matches?'Turn with two fingers. ':'Turn with the right mouse button. ')+hint3;h.className=''}}catch{}V.x=V.y=0;K.sync();save();K.onDim?.();K.wake()};syncs.push(()=>{d2.setAttribute('aria-pressed',!S.d3);d3.setAttribute('aria-pressed',S.d3)});
   dice.innerHTML+='<span>Randomize</span>';dice.style.cssText='display:flex;align-items:center;justify-content:center;gap:6px';const r2=el('div',{className:'r2'});r2.append(d2,d3,rs,dice);tabs.append(...tb,r2);
   // On the Colors tab, randomize changes only the colors
   dice.onclick=()=>{K.used();if(!effects.classList.contains('away')){S.fx=randomFx();K.sync();save();K.wake();return}const only=!color.classList.contains('away');S.pal=randomPal();S.mode=Math.random()<.6?'Normal':anyOf(modes.filter(m=>!(skip||['Hue','Saturation','Color','Luminosity']).includes(m)));if(opName==='Opacity')S.op=S.mode==='Normal'&&Math.random()<.7?100:Math.round(between(45,100));if(!only){S.fx=Math.random()<.35?randomFx():{};K.random?.()}K.onPal?.();look();K.reload?.(only)};if(sliders.length)toy.append(sl);if(buttons.length)toy.append(bt);
@@ -167,11 +167,14 @@ function kit(key,S,{sliders=[],buttons=[],hint='',sharp=1,modes=MODES.map(m=>m[0
     proj(x,y,z){const R=V.R,X=R[0]*x+R[1]*y+R[2]*z,Y=R[3]*x+R[4]*y+R[5]*z,Z=R[6]*x+R[7]*y+R[8]*z,w=FOV/Math.max(.25,FOV-Z)*V.z;return{x:X*w+V.x,y:Y*w+V.y,d:Z,w}},
     ray(p){const x=(p.x-V.x)/V.z/FOV,y=(p.y-V.y)/V.z/FOV,R=V.R,T=(a,b,c)=>[R[0]*a+R[3]*b+R[6]*c,R[1]*a+R[4]*b+R[7]*c,R[2]*a+R[5]*b+R[8]*c];return{o:T(0,0,FOV),d:T(x,y,-1)}},
     plane(p,h=0){const{o,d}=K.ray(p);if(Math.abs(d[2])<.05)return null;const t=(h-o[2])/d[2];return t>0&&t<30?{x:o[0]+d[0]*t,y:o[1]+d[1]*t,t:p.t}:null},
+    // The place in 3D under the pointer, on a sheet that always faces you. depth moves the sheet toward you or away.
+    facing(p,depth=0){const{o,d}=K.ray(p),t=FOV-depth;return{x:o[0]+d[0]*t,y:o[1]+d[1]*t,z:o[2]+d[2]*t,t:p.t}},
+    across(x,y){const R=V.R;return[R[0]*x+R[3]*y,R[1]*x+R[4]*y,R[2]*x+R[5]*y]},
     zoom(f,p){V.px=p?.x??0;V.py=p?.y??0;if(S.d3){V.px=V.x;V.py=V.y}V.tz=lim(V.tz*f,.25,maxZoom);K.wake()},
     swing(dx,dy){if(!S.d3&&K.slide)K.slide(dx,dy);else if(S.d3){if(orbit)orbit(dx,dy);else{V.az+=dx*1.6;V.el=lim(V.el-dy*1.6,-1.57,1.57)}}else{V.x+=dx;V.y+=dy}K.wake()},
     tab(i){tb[i].click()},used(){if(h.className)return;h.className='off';try{localStorage.setItem(key+'-seen','1')}catch{}},
     wake(){poked=true;if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}},
-    start(){K.sync();turn();new ResizeObserver(()=>{K.W=main.clientWidth||1;K.H=main.clientHeight||1;K.U=Math.min(K.W,K.H)/2;K.dpr=Math.min(3,Math.min(2,devicePixelRatio||1)*sharp);cv.width=Math.round(K.W*K.dpr);cv.height=Math.round(K.H*K.dpr);K.size();cancelAnimationFrame(raf);raf=0;last=performance.now();tick(last)}).observe(main);addEventListener('fidget',()=>K.wake())}};
+    start(){K.sync();turn();new ResizeObserver(()=>{K.W=main.clientWidth||1;K.H=main.clientHeight||1;K.U=Math.min(K.W,K.H)/2;K.dpr=Math.min(3,Math.min(2,devicePixelRatio||1)*sharp);cv.width=Math.round(K.W*K.dpr);cv.height=Math.round(K.H*K.dpr);K.size();cancelAnimationFrame(raf);raf=0;last=performance.now();tick(last)}).observe(main);addEventListener('fidget',()=>K.wake());addEventListener('fidget-shake',()=>{S.fx=randomFx();K.sync();K.wake()})}}; // shaking the window's handle brings a random effect
   return K}
 // Pointer in units of the half-size, centre 0,0, y up. Left button or one finger plays; right button or two fingers move the view.
 function touch(K,{down,move,up,cancel}){let id=null,rid=null,log=[],fing=new Map(),idle;const at=e=>{const r=main.getBoundingClientRect();return{x:(e.clientX-r.left-r.width/2)/K.U,y:-(e.clientY-r.top-r.height/2)/K.U,t:e.timeStamp}};

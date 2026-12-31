@@ -4,57 +4,57 @@
    "id": "my-466f75722d646f742073706972616c2032",
    "name": "Four-dot spiral",
    "file": "Four-dot spiral.html",
-   "v": 2,
-   "sha": "3af089ded433782f5d7ba1ec6fe2518f1ec6f48ca4648b706ee98d006e26bf55"
+   "v": 3,
+   "sha": "464332c58feae4bb215d1680d11cee510df542d3307f5476e61072c469ebb3b3"
   },
   {
    "id": "my-476f6c64656e207374726f62652032",
    "name": "Golden strobe",
    "file": "Golden strobe.html",
-   "v": 2,
-   "sha": "c13814cd160c4857592260d87b8d61afd0bc6b494e76fda0a46a83a52a5d3502"
+   "v": 3,
+   "sha": "782759a505e75b1cc44be9dbb7939a79cae9187c298982b72e56e23838e798a3"
   },
   {
    "id": "my-4d616e64616c61",
    "name": "Mandala",
    "file": "Mandala.html",
-   "v": 2,
-   "sha": "8735d8e38f24c3cb09a1e83643a2ef5368ec6f0987d5b3d2c5e08cf1e8bd1b16"
+   "v": 3,
+   "sha": "70a6330aaf0ff3e3e6e1bdc6b779fc8aa933d224e6363cc2b959bbad319ce64b"
   },
   {
    "id": "my-426c6f6f6d73",
    "name": "Blooms",
    "file": "Blooms.html",
-   "v": 2,
-   "sha": "6bcbd5cf16ffe3868dad5388b2dc6db9fbe48cb0e043c9e9606ddffaf655405b"
+   "v": 3,
+   "sha": "728dafe8487e49f3d9c6ae7cf171ac7af07ecf40d8a83bd8aa9ee07d3be74ea4"
   },
   {
    "id": "my-50686f746f2073706972616c",
    "name": "Photo spiral",
    "file": "Photo spiral.html",
-   "v": 2,
-   "sha": "7c9ed35215037a3572f808c97b1265a617f038f4c48deb81daecc11a1fcad50d"
+   "v": 3,
+   "sha": "43392203befa150e63623dd729f84d8898c2bef0eec776b234d1b9835dca9650"
   },
   {
    "id": "my-4b616c6569646f73636f7065",
    "name": "Kaleidoscope",
    "file": "Kaleidoscope.html",
-   "v": 2,
-   "sha": "1dd7f95aaa7328cc4aca6f65f8f852d955ab2a288a3568bfd18b115a269b34c2"
+   "v": 3,
+   "sha": "18800191393f161b5d12bda21ec026312e725fceaff5b231d07c00153dbfe382"
   },
   {
    "id": "ink",
    "name": "Ink",
    "file": "Ink.html",
-   "v": 1,
-   "sha": "2bc678c6134a191d4310e29d0a283d7efda2e524f2fedc5fb16c6f30a6e639ac"
+   "v": 2,
+   "sha": "510714d6bf1bac1bb74ce38aad8aff50afdf3101c55d597a59e77d28301f8a81"
   },
   {
    "id": "sand",
    "name": "Sand",
    "file": "Sand.html",
-   "v": 1,
-   "sha": "198a11fff2042cd23fa6708b41b1f4d03d078d6f9a9a4c7de0dec7e1a16d406e"
+   "v": 2,
+   "sha": "db5bf87ff42bb37f969d51ca92a9502238f9f40c835bcd0405057a6a49e041dd"
   }
  ]
 }

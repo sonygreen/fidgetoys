@@ -5,21 +5,21 @@ const toPts=([s,t,r1,r2,p,st,cx,cy])=>{const at=(r,d)=>({x:cx+r*Math.cos(d*TAU/3
 
 // Change how many corners a shape has. The two joining edges stay put, so the spiral keeps its form:
 // new corners go into the two sides between them, turn about. (With 3 corners the joining edges share one.)
-function corners(p,n){p=p.map(({x,y})=>({x,y}));
-  const mix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
+function corners(p,n){p=p.map(({x,y,z})=>({x,y,z:z||0}));
+  const mix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k});
   while(p.length<n){const l=p.length,m=l>>1;
     if(l===3){p=[p[0],mix(p[1],p[0],.25),mix(p[1],p[2],.25),p[2]];continue}
     const from=l%2?1:m+1,to=l%2?m:l;let at=from,best=-1;
     for(let i=from;i<to;i++){const a=p[i],b=p[(i+1)%l],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>best){best=d;at=i}}
     const a=p[at],b=p[(at+1)%l],c=mix(a,b,.5),o=p.reduce((s,v)=>({x:s.x+v.x/l,y:s.y+v.y/l}),{x:0,y:0});
     let nx=(b.y-a.y)*.22,ny=(a.x-b.x)*.22;if(nx*(c.x-o.x)+ny*(c.y-o.y)<0){nx=-nx;ny=-ny}
-    p.splice(at+1,0,{x:c.x+nx,y:c.y+ny})}
+    p.splice(at+1,0,{x:c.x+nx,y:c.y+ny,z:c.z})}
   while(p.length>n){const l=p.length,m=l>>1;
     if(l===4){ // Triangles fan around the spiral's eye, keeping the same growth and turn.
       const[a,b,c,d]=p,x=b.x-a.x,y=b.y-a.y,k=x*x+y*y||1e-9,u=((c.x-d.x)*x+(c.y-d.y)*y)/k,w=((c.y-d.y)*x-(c.x-d.x)*y)/k;
       const bx=d.x-u*a.x+w*a.y,by=d.y-w*a.x-u*a.y,z=(1-u)*(1-u)+w*w;
       if(z<1e-4){p=[a,mix(b,c,.5),d];continue}
-      const e={x:((1-u)*bx-w*by)/z,y:(w*bx+(1-u)*by)/z},far=v=>Math.hypot(v.x-e.x,v.y-e.y);
+      const e={x:((1-u)*bx-w*by)/z,y:(w*bx+(1-u)*by)/z,z:(c.z+d.z)/2},far=v=>Math.hypot(v.x-e.x,v.y-e.y);
       p=far(a)>far(b)?[a,e,d]:[b,e,c];continue}
     const from=l%2?m+2:2,to=l%2?l:m;let at=from,best=1/0;
     for(let i=from;i<to;i++){const a=p[i-1],b=p[i],c=p[(i+1)%l],v=Math.abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));if(v<best){best=v;at=i}}
