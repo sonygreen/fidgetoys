@@ -1,0 +1,46 @@
+{
+ "toys": [
+  {
+   "id": "my-466f75722d646f742073706972616c2032",
+   "name": "Four-dot spiral",
+   "file": "Four-dot spiral.html",
+   "v": 1,
+   "sha": "e4d69d39d920048c3c5a69c1e718d8428a83b1eb7c77d28c24ba65ca14ef96c2"
+  },
+  {
+   "id": "my-476f6c64656e207374726f62652032",
+   "name": "Golden strobe",
+   "file": "Golden strobe.html",
+   "v": 1,
+   "sha": "1ebecf8da404b944c8ac72c7fd0f65dd0068712c0661b726bfcf738df6b30c0d"
+  },
+  {
+   "id": "my-4d616e64616c61",
+   "name": "Mandala",
+   "file": "Mandala.html",
+   "v": 1,
+   "sha": "17809440ed1f7fe9a57a62e9ae963462bd35e3dfe5bf66ec53dc4ccd188e7ce2"
+  },
+  {
+   "id": "my-426c6f6f6d73",
+   "name": "Blooms",
+   "file": "Blooms.html",
+   "v": 1,
+   "sha": "f4faf421f7173922df132dc9acd6903c24dcf08ca6d5aa399ac9c48321020051"
+  },
+  {
+   "id": "my-50686f746f2073706972616c",
+   "name": "Photo spiral",
+   "file": "Photo spiral.html",
+   "v": 1,
+   "sha": "d8aabbe73d9ff554f480d08b2f7e0a1a057eb80404a73f00d375b237db001f08"
+  },
+  {
+   "id": "my-4b616c6569646f73636f7065",
+   "name": "Kaleidoscope",
+   "file": "Kaleidoscope.html",
+   "v": 1,
+   "sha": "8dce9b251a16cfda83d7387f905344ae1bc3481351714fe95c7bea869499baa6"
+  }
+ ]
+}

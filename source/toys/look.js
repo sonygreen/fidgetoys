@@ -1,0 +1,45 @@
+// ---- Palettes and blend modes shared by every toy ----
+const PALETTES=`Gallery f2452a fab32e f2ebcc 1a9490 5c3d9e|Ember fff0b8 ffc13d f5682a c22536 5e1a38|Reef fdf3d0 ff8a70 35c2b8 1a7fae 22437f|Orchid ffe9d6 ffa3b5 e0559f 8b45b8 3f3591|Meadow fff6b0 f7d23e 9cc744 3d9450 1d5a52|Ink ffffff c8cdd6 868e9e 4b5265 d8432f
+Museum 93dc7c f6e52e 4678e4 d4304f|Beach ball ff7a59 ffd9a0 12a5a0 7b3fe4|Popsicle ffffff ff4d8d 28c8f0 3a2fb8|Dusk f4f1ff 8f86c9 51478f 0d0b1f|Maple ee9933 bd2921 f5cc6b f2990f 6b3a1e|Lagoon 6fe0d6 2fa8c7 f7e6b8 ed6b57 1a4d7a
+Candy f77399 6b5cdb 8ce6cc ffd166 8c40a6|Bone ede6d1 cdaa73 8a8478 5c5a66 3d3b47|Peony ffd1dc ff7aa8 e63e6d a3195b 5b0e4a|Citrus fff27a ffc400 ff8a00 f2542d 7fb800|Lemonade fffbd1 ffe45e ff9fb2 ff6392 7fc8f8|Sherbet ffd6a5 ffadad bdb2ff a0c4ff caffbf
+Neon ff2e88 00f0ff f9f871 7a00ff 00ff85|Arcade ff004d ffa300 ffec27 00e436 29adff|Laser ff3cac b14aff 562bff 2bd2ff f9ff6b|Aurora 0bf5a4 14c8d4 5a7dff b05cff f3a8ff|Deep sea 7ee8fa 2ab7ca 1e6091 184e77 0b2545|Glacier f0fbff bfe9f5 7cc6de 3b8fb5 1f4e79
+Forest d9e8a0 8fb339 4b7f3a 2b5a3c 183a2d|Moss e6e2b0 b5b35c 7c8a3a 4f6130 2f3d25|Desert f7dfba e8a87c c8553d 8a3b2e 4a2a35|Canyon ffcf9c f28f3b c8553d 588b8b 2d3047|Autumn f6c667 e8871e c8430b 8c1c13 3e4e1c|Harvest f4d35e ee964b f95738 0d3b66 faf0ca
+Sunrise fff1c1 ffc48c ff8c8c c86b98 6c5b7b|Sunset ffcb69 ff8c61 e8505b 9b2f6a 3a1c5a|Twilight ff9a8b ff6a88 a44ab5 5b3aa8 1f1d5a|Midnight 9ad1ff 4d7cff 3b3bd1 24197a 0c0a33|Galaxy ffe3f1 e08cff 7c4dff 304ffe 120e38|Nebula ffd6e8 ff70a6 b14cff 3f8efc 101942
+Lava ffe66d ff9f1c ff4800 c1121f 370617|Fire opal fff3b0 ffba49 ef5b5b 20a39e 23001e|Copper ffe0c2 e8a36b c56b38 7d3c20 2f6f69|Gold fff4c4 f7d774 d9a521 9c6b12 4d3408|Rose gold fff0ea f7cac9 e8a0a0 c07b7b 7a4b56|Denim e6eef7 a9c3e0 5f8fc4 315f97 17345e
+Mint f0fff4 b8f2d8 6fdcb5 2fae8f 14695f|Matcha f6f7e1 d5e2a3 a3bf62 6b8f3a 6b4b3a|Coffee f7ebdd d9b48f a9744f 6b4226 33211a|Berry ffc2d9 e0407b a31564 5f0f6b 24133f|Grape f1dcff c99bff 9458e0 5f2bb0 301266|Watermelon ff5d73 ffb3ba f7fff2 7ac74f 2b7a3d
+Flamingo ffe5ec ffb3c6 ff8fab fb6f92 2ec4b6|Parrot e63946 ffb703 43aa8b 277da1 90be6d|Peacock 06d6a0 1b9aaa 0b5fa5 5a189a f2c14e|Toucan 1b1b2f ffb400 f6511d 00a6ed 7fb800|Koi ffffff ff7f11 e4572e 1c3144 9bc1bc|Butterfly ffb627 ff6b35 004e89 1a659e efefd0
+Bauhaus d62828 f7b801 1d4e89 f4f1e8 1a1a1a|Mondrian e4002b ffd500 0047bb ffffff 111111|Riso ff48b0 0078bf ffe800 00a95c f15060|Comic ff595e ffca3a 8ac926 1982c4 6a4c93|Rainbow ff3b30 ff9500 ffdd00 34c759 007aff|Pastel ffc8dd ffafcc bde0fe a2d2ff cdb4db
+Clay e9d8c4 d4a58a b5745a 7d5a50 4e5b57|Sage e8ede0 bccab3 8fa68e 5f7d6c 3b5249|Fog f4f5f7 cfd4dc a5adba 7a8394 545c6e|Charcoal d9d9d9 a6a6a6 737373 404040 1f1f1f|Blueprint ffffff bcd7ff 6fa3ef 2f67c7 123a83|Blood moon ffd9c7 ff7b54 d62839 7a0c2e 1c0b19`
+  .split(/[|\n]/).map(s=>{const w=s.trim().split(' '),i=w.findIndex(x=>/^[0-9a-f]{6}$/.test(x));return{name:w.slice(0,i).join(' '),c:w.slice(i).map(x=>'#'+x)}});
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const five=p=>[0,1,2,3,4].map(i=>p.c[i%p.c.length]),lumOf=c=>c[0]*.3+c[1]*.59+c[2]*.11,findPal=n=>PALETTES.find(p=>p.name===n);
+const MODES=[['Normal','source-over'],['Add','lighter'],['Screen','screen'],['Lighten','lighten'],['Color dodge','color-dodge'],['Multiply','multiply'],['Darken','darken'],['Color burn','color-burn'],['Overlay','overlay'],['Soft light','soft-light'],['Hard light','hard-light'],['Difference','difference'],['Exclusion','exclusion'],['Hue','hue'],['Saturation','saturation'],['Color','color'],['Luminosity','luminosity']];
+const GPU_MODES=['Normal','Add','Screen','Lighten','Multiply','Darken','Exclusion'];
+function palList(box,get,set){box.className='pals';box.setAttribute('role','listbox');box.setAttribute('aria-label','Color palettes');
+  PALETTES.forEach(p=>{const b=document.createElement('button'),s=document.createElement('i'),t=document.createElement('span');b.setAttribute('role','option');b.dataset.n=p.name;s.style.background=`linear-gradient(90deg,${p.c.map((c,i)=>`${c} ${i*100/p.c.length}% ${(i+1)*100/p.c.length}%`)})`;t.textContent=p.name;b.append(s,t);b.onclick=()=>{set(p.name);mark()};box.append(b)});
+  const mark=()=>[...box.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.n===get()));mark();return mark}
+function modeSelect(sel,names,get,set){names.forEach(n=>{const o=document.createElement('option');o.value=o.textContent=n;sel.append(o)});sel.value=names.includes(get())?get():'Normal';sel.onchange=()=>set(sel.value)}
+// Blending on the graphics chip. Returns 1 for modes that add light, 2 for modes that darken, 3 for see-through, 0 for solid.
+function gpuBlend(gl,mode,op){gl.enable(gl.BLEND);gl.blendEquationSeparate(mode==='Lighten'?gl.MAX:mode==='Darken'?gl.MIN:gl.FUNC_ADD,gl.FUNC_ADD);const f=(a,b)=>gl.blendFuncSeparate(a,b,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  if(mode==='Add'||mode==='Lighten')f(gl.ONE,gl.ONE);else if(mode==='Screen')f(gl.ONE,gl.ONE_MINUS_SRC_COLOR);else if(mode==='Exclusion')f(gl.ONE_MINUS_DST_COLOR,gl.ONE_MINUS_SRC_COLOR);else if(mode==='Multiply')f(gl.DST_COLOR,gl.ZERO);else if(mode==='Darken')f(gl.ONE,gl.ONE);
+  else{f(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);return op<1?3:0}return mode==='Multiply'||mode==='Darken'?2:1}
+const TONE=`uniform float amt;uniform int bk;vec4 tone(vec4 c){if(bk==1){c.rgb*=amt;c.a=max(c.r,max(c.g,c.b));}else if(bk==2)c.rgb=mix(vec3(1),c.rgb,amt);else if(bk==3)c*=amt;else if(bk==4)c=vec4(1);return c;}`;
+// The same seventeen modes as the drawing toys, for toys that mix colors themselves. b is below, s is on top.
+const BLEND=`float lm(vec3 c){return dot(c,vec3(.3,.59,.11));}vec3 cl(vec3 c){float l=lm(c),n=min(c.r,min(c.g,c.b)),x=max(c.r,max(c.g,c.b));if(n<0.)c=l+(c-l)*l/(l-n);if(x>1.)c=l+(c-l)*(1.-l)/(x-l);return c;}
+vec3 sl(vec3 c,float l){return cl(c+l-lm(c));}float st(vec3 c){return max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));}vec3 ss(vec3 c,float s){float n=min(c.r,min(c.g,c.b)),d=st(c);return d>1e-4?(c-n)*s/d:vec3(0);}
+vec3 hl(vec3 b,vec3 s){return mix(2.*b*s,1.-2.*(1.-b)*(1.-s),step(.5,s));}
+vec3 blend(int m,vec3 b,vec3 s){if(m==1)return min(b+s,1.);if(m==2)return b+s-b*s;if(m==3)return max(b,s);if(m==4)return min(b/max(1.-s,.004),1.);if(m==5)return b*s;if(m==6)return min(b,s);if(m==7)return 1.-min((1.-b)/max(s,.004),1.);
+ if(m==8)return hl(s,b);if(m==9)return mix(b-(1.-2.*s)*b*(1.-b),b+(2.*s-1.)*(mix(((16.*b-12.)*b+4.)*b,sqrt(b),step(.25,b))-b),step(.5,s));if(m==10)return hl(b,s);if(m==11)return abs(b-s);if(m==12)return b+s-2.*b*s;
+ if(m==13)return sl(ss(s,st(b)),lm(b));if(m==14)return sl(ss(b,st(s)),lm(b));if(m==15)return sl(s,lm(b));if(m==16)return sl(b,lm(s));return s;}`;
+const modeIndex=n=>Math.max(0,MODES.findIndex(m=>m[0]===n));
+// ---- Presets and the randomize button, shared by every toy ----
+const DICE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><g fill="currentColor" stroke="none"><circle cx="9" cy="9" r="1.6"/><circle cx="15" cy="15" r="1.6"/><circle cx="15" cy="9" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg>',
+  HOME='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>';
+const anyOf=a=>a[Math.random()*a.length|0],between=(a,b)=>a+Math.random()*(b-a),randomPal=()=>anyOf(PALETTES).name;
+function presetUI(box,key,get,set,colorsOf){let L=[];try{L=JSON.parse(localStorage.getItem(key+'-presets'))||[]}catch{}if(!Array.isArray(L))L=[];
+  const mk=(t,p)=>Object.assign(document.createElement(t),p),form=mk('form',{className:'pform'}),inp=mk('input',{type:'text',id:'pname',placeholder:'Name (optional)',maxLength:40,autocomplete:'off'}),go=mk('button',{textContent:'Save this look'}),list=mk('div',{className:'plist'});inp.setAttribute('aria-label','Preset name');form.append(inp,go);box.append(form,list);
+  const store=()=>{try{localStorage.setItem(key+'-presets',JSON.stringify(L));return true}catch{return false}};
+  const draw=()=>{list.replaceChildren();if(!L.length)list.append(mk('p',{textContent:'No presets yet. Set the toy up how you like it, then save.'}));
+    L.forEach((p,i)=>{const r=mk('div'),b=mk('button'),s=mk('i'),n=mk('span',{textContent:p.name}),x=mk('button',{textContent:'×',className:'del',title:'Delete '+p.name}),c=colorsOf(p.s);s.style.background=`linear-gradient(90deg,${c.map((q,j)=>`${q} ${j*100/c.length}% ${(j+1)*100/c.length}%`)})`;b.append(s,n);b.onclick=()=>set(JSON.parse(JSON.stringify(p.s)));
+      let sure=0;x.onclick=()=>{if(sure){L.splice(i,1);store();draw()}else{sure=1;x.textContent='Delete?';setTimeout(()=>{sure=0;x.textContent='×'},2500)}};r.append(b,x);list.append(r)})};
+  form.onsubmit=e=>{e.preventDefault();let k=1;while(L.some(p=>p.name==='Look '+k))k++;L.unshift({name:inp.value.trim()||'Look '+k,s:JSON.parse(JSON.stringify(get()))});const ok=store();inp.value='';draw();list.scrollTop=0;go.textContent=ok?'Saved':'Couldn’t save';setTimeout(()=>go.textContent='Save this look',1200)};draw()}

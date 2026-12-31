@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Fidget</title><style>
+@font-face{font-family:Rubik;src:url(/fonts/rubik-latin-400-normal.woff2)}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0;background:transparent;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;font:12px Rubik,system-ui,sans-serif;color:#f6f4ff;user-select:none}
+#bar{flex:none;height:28px;margin-bottom:6px;max-width:100%;display:flex;align-items:center;gap:1px;padding:0 4px 0 8px;border-radius:14px;background:#17142fe6;-webkit-app-region:drag}
+#bar i{flex:none;width:14px;height:10px;margin-right:3px;background:radial-gradient(circle,#c3bde6 1.5px,#0000 2px) 0 0/7px 5px}
+button{font:inherit;color:inherit;background:none;border:0;height:24px;padding:0 7px;border-radius:12px;white-space:nowrap;-webkit-app-region:no-drag;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#4a4388}:focus-visible{outline:2px solid #fff}[hidden]{display:none}
+#pick{flex:0 1 auto;min-width:36px;overflow:hidden;text-overflow:ellipsis}
+iframe{flex:1;width:100%;min-height:0;border:0;border-radius:18px;background:transparent}
+#chat{flex:none;width:100%;height:106px;margin-top:6px;padding:8px 10px;border-radius:16px;background:#17142ff2;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;font-size:13px;line-height:1.35}
+#log{overflow-y:auto;color:#d9d4f5;user-select:text;overflow-wrap:anywhere}#chat form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#say{font:inherit;color:#f6f4ff;background:#ffffff14;border:1px solid #ffffff40;border-radius:10px;height:38px;padding:9px 10px;resize:none;outline-offset:1px}#say::placeholder{color:#bdb6e0}
+#send{height:38px;padding:0 14px;border-radius:10px;background:#f6e52e;color:#17142f;font-size:13px}#send:hover{background:#fff}
+</style></head><body><div id="bar"><i></i><button id="pick" title="Switch or add toys"></button><button id="more" aria-pressed="false">Controls</button><button id="dark" aria-pressed="false">Backdrop</button><button id="hide">Hide</button></div>
+<section id="chat" hidden aria-label="Ask Claude to change this toy"><div id="log" aria-live="polite"></div><form><textarea id="say" rows="1" aria-label="Your request" placeholder="Ask Claude to change this toy…"></textarea><button id="send">Send</button></form></section>
+<script>
+const $=i=>document.getElementById(i);let st={},frame=null,ctl=0;
+const push=()=>frame?.contentWindow?.postMessage({fidget:1,more:st.more,dark:st.dark},'*');
+fidget.onState(s=>{const change=s.id!==st.id||s.seq!==st.seq;$('chat').hidden=!s.more;st=s;$('pick').textContent=s.name+' ▾';$('more').setAttribute('aria-pressed',s.more);$('dark').setAttribute('aria-pressed',s.dark);$('hide').title='Hide or show with '+s.key;
+  if(change){frame?.remove();frame=document.createElement('iframe');frame.title=s.name;frame.sandbox='allow-scripts allow-same-origin';frame.src='toy://'+s.id+'/';document.body.insertBefore(frame,$('chat'))}else push()});
+addEventListener('message',e=>{if(frame&&e.source===frame.contentWindow&&e.data?.fidgetReady){ctl=+e.data.controls||0;push()}
+  else if(frame&&e.source===frame.contentWindow&&e.data?.fidgetError)fidget.send('toyError',String(e.data.fidgetError));else if(frame&&e.source===frame.contentWindow&&typeof e.data?.fidgetState==='string'&&got)got(e.data.fidgetState)});
+let got=null,busy=false;const HELP='Say what you want changed, or ask for a brand new toy. Undo is in the toy menu.';$('log').textContent=HELP;
+const ask=async()=>{if(busy){fidget.send('stop');return}const text=$('say').value.trim();if(!text)return;$('say').value='';busy=true;$('send').textContent='Stop';const state=await new Promise(r=>{got=r;setTimeout(()=>r(''),400);frame?.contentWindow?.postMessage({fidget:1,ask:1},'*')});got=null;fidget.send('ask',{text,state})};
+$('chat').querySelector('form').onsubmit=e=>{e.preventDefault();ask()};$('say').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)ask()}};
+fidget.onChat(m=>{busy=m.busy;$('send').textContent=busy?'Stop':'Send';$('log').textContent=m.text;$('log').scrollTop=0});
+$('pick').onclick=()=>fidget.send('menu');$('hide').onclick=()=>fidget.send('hide');$('dark').onclick=()=>fidget.send('dark');$('more').onclick=()=>fidget.send('more',ctl);
+fidget.send('ready');
+</script></body></html>
