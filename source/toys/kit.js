@@ -2,34 +2,34 @@
 const $=i=>document.getElementById(i),TAU=Math.PI*2,main=document.querySelector('main'),cv=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),el=(t,p)=>Object.assign(document.createElement(t),p),FOV=4;
 function kit(key,S,{sliders=[],buttons=[],hint='',sharp=1,modes=MODES.map(m=>m[0]),opName='Opacity',onLook,skip,orbit,maxZoom=12}){
-  S={pal:'Gallery',mode:'Normal',op:100,d3:false,...S};
+  S={pal:'Gallery',mode:'Normal',op:100,d3:false,fx:{},...S};
   try{const o=JSON.parse(localStorage.getItem(key));for(const k in S)if(o&&typeof o[k]===typeof S[k])S[k]=o[k]}catch{}
-  if(!findPal(S.pal))S.pal='Gallery';if(!modes.includes(S.mode))S.mode='Normal';S.op=lim(S.op,0,100);
+  if(!findPal(S.pal))S.pal='Gallery';if(!modes.includes(S.mode))S.mode='Normal';S.op=lim(S.op,0,100);S.fx=fxClean(S.fx);const FX=makeFX(cv);
   let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(key,JSON.stringify(S))}catch{}},250)};
-  const f=document.querySelector('footer'),tabs=el('div',{id:'tabs'}),panes=el('div',{className:'panes'}),toy=el('section',{id:'toy'}),color=el('section',{id:'color',className:'away'}),saved=el('section',{id:'saved',className:'away'}),sl=el('div',{className:'sl'}),bt=el('div',{className:'bt'}),syncs=[];
+  const f=document.querySelector('footer'),tabs=el('div',{id:'tabs'}),panes=el('div',{className:'panes'}),toy=el('section',{id:'toy'}),color=el('section',{id:'color',className:'away'}),saved=el('section',{id:'saved',className:'away'}),effects=el('section',{id:'effects',className:'away'}),sl=el('div',{className:'sl'}),bt=el('div',{className:'bt'}),syncs=[];
   const slider=(box,[k,name,min,max,say,fn,when])=>{const l=el('label'),s=el('span',{textContent:name}),o=el('output'),r=el('input',{type:'range',min,max,step:1,id:'s-'+k});s.append(o);l.append(s,r);box.append(l);
     S[k]=lim(Math.round(S[k]),min,max);syncs.push(()=>{r.value=S[k];o.textContent=say?say(S[k]):S[k];l.hidden=when?!when():false});r.oninput=()=>{fn?.(+r.value,S[k]);S[k]=+r.value;K.sync();save();K.wake()};r.onchange=()=>K.settle?.()};
   sliders.forEach(s=>slider(sl,s));
   for(const [text,fn,when] of buttons){const b=el('button');syncs.push(()=>{b.textContent=typeof text==='function'?text():text;b.hidden=when?!when():false});b.onclick=()=>{fn();K.sync();save();K.wake()};bt.append(b)}
   // Tabs, 2D/3D and reset
-  const tb=[['Toy',toy],['Colors',color],['Presets',saved]].map(([n,p],i)=>{const b=el('button',{textContent:n});b.setAttribute('aria-pressed',!i);b.onclick=()=>{[toy,color,saved].forEach(x=>x.classList.toggle('away',x!==p));tb.forEach(x=>x.setAttribute('aria-pressed',x===b))};return b});
+  const tb=[['Toy',toy],['Colors',color],['Effects',effects],['Presets',saved]].map(([n,p],i)=>{const b=el('button',{textContent:n});b.setAttribute('aria-pressed',!i);b.onclick=()=>{[toy,color,saved,effects].forEach(x=>x.classList.toggle('away',x!==p));tb.forEach(x=>x.setAttribute('aria-pressed',x===b))};return b});
   const d2=el('button',{id:'t2d',textContent:'2D'}),d3=el('button',{id:'t3d',textContent:'3D'}),rs=el('button',{innerHTML:HOME,title:'Recenter: reset zoom and angle'}),dice=el('button',{id:'dice',innerHTML:DICE,title:'Randomize'});rs.setAttribute('aria-label',rs.title);dice.setAttribute('aria-label','Randomize');
   d2.onclick=()=>set3(false);d3.onclick=()=>set3(true);rs.onclick=()=>{Object.assign(V,{tz:1,x:0,y:0,az:.45,el:.55});K.recenter?.();K.wake()};
   const set3=v=>{S.d3=v;V.x=V.y=0;K.sync();save();K.onDim?.();K.wake()};syncs.push(()=>{d2.setAttribute('aria-pressed',!S.d3);d3.setAttribute('aria-pressed',S.d3)});
-  tabs.append(...tb,d2,d3,rs,dice);
+  dice.innerHTML+='<span>Randomize</span>';dice.style.cssText='display:flex;align-items:center;justify-content:center;gap:6px';const r2=el('div',{className:'r2'});r2.append(d2,d3,rs,dice);tabs.append(...tb,r2);
   // On the Colors tab, randomize changes only the colors
-  dice.onclick=()=>{K.used();const only=!color.classList.contains('away');S.pal=randomPal();S.mode=Math.random()<.6?'Normal':anyOf(modes.filter(m=>!(skip||['Hue','Saturation','Color','Luminosity']).includes(m)));if(opName==='Opacity')S.op=S.mode==='Normal'&&Math.random()<.7?100:Math.round(between(45,100));if(!only)K.random?.();K.onPal?.();look();K.reload?.(only)};if(sliders.length)toy.append(sl);if(buttons.length)toy.append(bt);
+  dice.onclick=()=>{K.used();if(!effects.classList.contains('away')){S.fx=randomFx();K.sync();save();K.wake();return}const only=!color.classList.contains('away');S.pal=randomPal();S.mode=Math.random()<.6?'Normal':anyOf(modes.filter(m=>!(skip||['Hue','Saturation','Color','Luminosity']).includes(m)));if(opName==='Opacity')S.op=S.mode==='Normal'&&Math.random()<.7?100:Math.round(between(45,100));if(!only){S.fx=Math.random()<.35?randomFx():{};K.random?.()}K.onPal?.();look();K.reload?.(only)};if(sliders.length)toy.append(sl);if(buttons.length)toy.append(bt);
   const mix=el('div',{className:'mix'}),ml=el('label'),ms=el('span',{textContent:'Blend mode'}),sel=el('select',{id:'blend'});ml.append(ms,sel);mix.append(ml);const look=()=>{K.sync();save();onLook?.();K.wake()};
   modeSelect(sel,modes,()=>S.mode,m=>{S.mode=m;look()});slider(mix,['op',opName,0,100,v=>v+'%',()=>queueMicrotask(()=>onLook?.())]);
-  const list=el('div');color.append(mix,list);syncs.push(palList(list,()=>S.pal,n=>{S.pal=n;K.onPal?.();look()}));syncs.push(()=>sel.value=S.mode);panes.append(toy,color,saved);presetUI(saved,key,()=>{K.settle?.();return S},p=>{for(const k in S)if(typeof p[k]===typeof S[k])S[k]=p[k];if(!findPal(S.pal))S.pal='Gallery';look();K.reload?.(false);K.onDim?.()},p=>(findPal(p.pal)||PALETTES[0]).c);f.append(tabs,panes);
+  const list=el('div');color.append(mix,list);syncs.push(palList(list,()=>S.pal,n=>{S.pal=n;K.onPal?.();look()}));syncs.push(()=>sel.value=S.mode);panes.append(toy,color,effects,saved);syncs.push(fxUI(effects,()=>S.fx,f=>{S.fx=f;save();K.wake()}));presetUI(saved,key,()=>{K.settle?.();return S},p=>{for(const k in S)if(typeof p[k]===typeof S[k])S[k]=p[k];S.fx=fxClean(p.fx);if(!findPal(S.pal))S.pal='Gallery';look();K.reload?.(false);K.onDim?.()},p=>(findPal(p.pal)||PALETTES[0]).c);f.append(tabs,panes);
   const h=$('hint');h.textContent=hint;try{if(localStorage.getItem(key+'-seen'))h.className='off'}catch{}
   // View. m eases between flat (0) and 3D (1); z is zoom, x and y slide the picture.
   const V={m:S.d3?1:0,z:1,tz:1,x:0,y:0,az:.45,el:.55,R:[1,0,0,0,1,0,0,0,1],px:0,py:0};
   const turn=()=>{const a=V.az*V.m,e=V.el*V.m,ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(e),se=Math.sin(e);V.R=[ca,0,sa,sa*se,ce,-ca*se,-sa*ce,se,ca*ce]}; // rows
-  let raf=0,last=0;function tick(now){raf=0;const dt=lim((now-last)/1000,0,.05);last=now;let busy=false;const k=1-Math.exp(-dt*(calm?60:14)),t=S.d3?1:0;
+  let raf=0,last=0,poked=false;function tick(now){raf=0;const dt=lim((now-last)/1000,0,.05);last=now;let busy=false;const k=1-Math.exp(-dt*(calm?60:14)),t=S.d3?1:0;
     if(Math.abs(t-V.m)>.002){V.m+=(t-V.m)*k*.6;busy=true}else V.m=t;
     if(Math.abs(V.tz/V.z-1)>.001){const o=V.z;V.z*=Math.pow(V.tz/V.z,k);const q=V.z/o;V.x=V.px-(V.px-V.x)*q;V.y=V.py-(V.py-V.y)*q;busy=true}else V.z=V.tz;
-    turn();if(K.frame(dt))busy=true;if(busy&&!raf)raf=requestAnimationFrame(tick)}
+    turn();if(K.frame(dt))busy=true;if(FX.draw(dt,S.fx,busy||poked))busy=true;poked=false;if(busy&&!raf)raf=requestAnimationFrame(tick)}
   const K={S,V,W:1,H:1,U:1,dpr:1,save,frame:()=>false,size(){},sync(){syncs.forEach(y=>y())},toy,
     get pal(){return findPal(S.pal).c},get rgb(){return five(findPal(S.pal)).map(hexRgb)},get comp(){return MODES[modeIndex(S.mode)][1]},
     // World to screen, in units of the half-size; w is the perspective scale, d the depth toward the viewer
@@ -37,9 +37,9 @@ function kit(key,S,{sliders=[],buttons=[],hint='',sharp=1,modes=MODES.map(m=>m[0
     ray(p){const x=(p.x-V.x)/V.z/FOV,y=(p.y-V.y)/V.z/FOV,R=V.R,T=(a,b,c)=>[R[0]*a+R[3]*b+R[6]*c,R[1]*a+R[4]*b+R[7]*c,R[2]*a+R[5]*b+R[8]*c];return{o:T(0,0,FOV),d:T(x,y,-1)}},
     plane(p,h=0){const{o,d}=K.ray(p);if(Math.abs(d[2])<.05)return null;const t=(h-o[2])/d[2];return t>0&&t<30?{x:o[0]+d[0]*t,y:o[1]+d[1]*t,t:p.t}:null},
     zoom(f,p){V.px=p?.x??0;V.py=p?.y??0;if(S.d3){V.px=V.x;V.py=V.y}V.tz=lim(V.tz*f,.25,maxZoom);K.wake()},
-    swing(dx,dy){if(S.d3){if(orbit)orbit(dx,dy);else{V.az+=dx*1.6;V.el=lim(V.el-dy*1.6,-1.57,1.57)}}else{V.x+=dx;V.y+=dy}K.wake()},
+    swing(dx,dy){if(!S.d3&&K.slide)K.slide(dx,dy);else if(S.d3){if(orbit)orbit(dx,dy);else{V.az+=dx*1.6;V.el=lim(V.el-dy*1.6,-1.57,1.57)}}else{V.x+=dx;V.y+=dy}K.wake()},
     tab(i){tb[i].click()},used(){if(h.className)return;h.className='off';try{localStorage.setItem(key+'-seen','1')}catch{}},
-    wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}},
+    wake(){poked=true;if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}},
     start(){K.sync();turn();new ResizeObserver(()=>{K.W=main.clientWidth||1;K.H=main.clientHeight||1;K.U=Math.min(K.W,K.H)/2;K.dpr=Math.min(3,Math.min(2,devicePixelRatio||1)*sharp);cv.width=Math.round(K.W*K.dpr);cv.height=Math.round(K.H*K.dpr);K.size();cancelAnimationFrame(raf);raf=0;last=performance.now();tick(last)}).observe(main);addEventListener('fidget',()=>K.wake())}};
   return K}
 // Pointer in units of the half-size, centre 0,0, y up. Left button or one finger plays; right button or two fingers move the view.
