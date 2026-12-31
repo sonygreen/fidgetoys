@@ -1,4 +1,4 @@
-// Fidget: a small private window that floats over other apps and holds one toy at a time.
+// Fidgetoy: a small private window that floats over other apps and holds one toy at a time.
 const {app,BrowserWindow,Menu,Tray,globalShortcut,protocol,session,ipcMain,dialog,shell,nativeImage,screen}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os'),crypto=require('crypto'),{spawn}=require('child_process');
 const BAR=34,CHAT=112,KEY='Alt+Shift+F',mac=process.platform==='darwin';
@@ -6,6 +6,8 @@ const BAR=34,CHAT=112,KEY='Alt+Shift+F',mac=process.platform==='darwin';
 const HOME=process.env.FIDGET_HOST||'https://raw.githubusercontent.com/sonygreen/fidgetoys/main/';
 const HOSTS=new Set(['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com','fonts.googleapis.com','fonts.gstatic.com']);
 protocol.registerSchemesAsPrivileged([{scheme:'toy',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
+// The app used to be called Fidget. Keep using that folder, so saved settings, presets and toys stay.
+if(!app.commandLine.hasSwitch('user-data-dir'))app.setPath('userData',path.join(app.getPath('appData'),'Fidget'));
 if(!app.requestSingleInstanceLock())app.quit();
 
 let win,tray,extra=0,cfg={},live=null,seq=0,job=null;
@@ -69,7 +71,7 @@ Finish with one or two short, plain sentences saying what changed and how to use
 async function request(text,state){
   text=String(text||'').trim().slice(0,4000);if(!text||job)return;const t=current();job={id:t.id,p:null};note('Reading the toy…',true);
   try{const c=await findClaude();
-    if(!c){const q=`I have a request for my Fidget desktop app (toys live in my GitHub repo sonygreen/fidgetoys; its README explains how they work).\n\nToy: ${t.name}\nRequest: ${text}`;await shell.openExternal('https://claude.ai/new?q='+encodeURIComponent(q));note('I opened your request in Claude. Press send there.');return}
+    if(!c){const q=`I have a request for my Fidgetoy desktop app (toys live in my GitHub repo sonygreen/fidgetoys; its README explains how they work).\n\nToy: ${t.name}\nRequest: ${text}`;await shell.openExternal('https://claude.ai/new?q='+encodeURIComponent(q));note('I opened your request in Claude. Press send there.');return}
     const before=await source(t),dir=mk(data('work',Date.now().toString(36))),file=t.name.replace(/[^\w -]/g,'')+'.html';fs.writeFileSync(path.join(dir,file),before);
     let ask=`${RULES}\n\nThe toy is "${t.name}", in the file "${file}".\nIts current settings: ${state||'unknown'}\n\nTheir request:\n${text}`;
     for(let round=0;round<2;round++){
@@ -105,7 +107,7 @@ function menu(){const c=current();return Menu.buildFromTemplate([
   {label:'Add a toy from a file…',click:()=>add().catch(e=>dialog.showErrorBox('That toy could not be added',e.message))},
   ...(c.mine?[{label:`Remove ${c.name}`,click:()=>{shell.trashItem(c.file).then(()=>{fs.rmSync(edited(c.id),{force:true});choose(toys()[0].id)}).catch(e=>dialog.showErrorBox('Could not remove it',e.message))}}]:[]),{type:'separator'},
   {label:win.isVisible()?'Hide':'Show',accelerator:KEY,registerAccelerator:false,click:toggle},
-  {label:'Open when I log in',type:'checkbox',checked:app.getLoginItemSettings().openAtLogin,click:i=>app.setLoginItemSettings({openAtLogin:i.checked})},{label:'Quit Fidget',click:()=>app.quit()}])}
+  {label:'Open when I log in',type:'checkbox',checked:app.getLoginItemSettings().openAtLogin,click:i=>app.setLoginItemSettings({openAtLogin:i.checked})},{label:'Quit Fidgetoy',click:()=>app.quit()}])}
 
 app.on('second-instance',()=>win&&showWin());app.on('activate',()=>win&&showWin());
 app.whenReady().then(()=>{
@@ -116,7 +118,7 @@ app.whenReady().then(()=>{
   s.webRequest.onBeforeRequest((d,cb)=>{let ok=false;try{const u=new URL(d.url);ok=['toy:','data:','blob:','devtools:'].includes(u.protocol)||(u.protocol==='https:'&&HOSTS.has(u.hostname))}catch{}cb({cancel:!ok})});
   const a=screen.getPrimaryDisplay().workArea;let b=cfg.bounds;
   if(!b||!screen.getAllDisplays().some(({workArea:k})=>b.x+60<k.x+k.width&&b.x+b.width-60>k.x&&b.y>=k.y-5&&b.y+30<k.y+k.height))b={width:340,height:300+BAR,x:a.x+Math.round((a.width-340)/2),y:a.y+8};
-  win=new BrowserWindow({...b,minWidth:220,minHeight:220+BAR,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,alwaysOnTop:true,show:false,skipTaskbar:true,fullscreenable:false,maximizable:false,acceptFirstMouse:true,title:'Fidget',
+  win=new BrowserWindow({...b,minWidth:220,minHeight:220+BAR,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,alwaysOnTop:true,show:false,skipTaskbar:true,fullscreenable:false,maximizable:false,acceptFirstMouse:true,title:'Fidgetoy',
     ...(mac?{type:'panel'}:{}),webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true}});
   win.setAlwaysOnTop(true,'screen-saver');win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true,skipTransformProcessType:true});
   win.setContentProtection(true); // asks the system to leave this window out of screen sharing
@@ -128,8 +130,8 @@ app.whenReady().then(()=>{
   ipcMain.on('ask',(e,d)=>request(d?.text,d?.state));ipcMain.on('stop',()=>{if(job){job.stop=true;job.p?.kill()}});ipcMain.on('toyError',(e,m)=>{if(job&&current().id===job.id)job.error=String(m).slice(0,1500)});
   win.loadURL('toy://shell/');win.once('ready-to-show',showWin);
   const img=nativeImage.createFromPath(path.join(__dirname,'trayTemplate.png'));img.addRepresentation({scaleFactor:2,buffer:fs.readFileSync(path.join(__dirname,'trayTemplate@2x.png'))});if(mac)img.setTemplateImage(true);
-  tray=new Tray(img);tray.setToolTip('Fidget');tray.on('click',()=>tray.popUpContextMenu(menu()));tray.on('right-click',()=>tray.popUpContextMenu(menu()));
+  tray=new Tray(img);tray.setToolTip('Fidgetoy');tray.on('click',()=>tray.popUpContextMenu(menu()));tray.on('right-click',()=>tray.popUpContextMenu(menu()));
   globalShortcut.register(KEY,toggle);sync();setInterval(()=>sync(),6*3600e3);
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Fidget',submenu:[{role:'quit'}]},{role:'editMenu'}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Fidgetoy',submenu:[{role:'quit'}]},{role:'editMenu'}]));
 });
 app.on('before-quit',()=>{app.quitting=true;job?.p?.kill()});app.on('window-all-closed',()=>app.quit());
