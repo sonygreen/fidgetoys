@@ -12,8 +12,10 @@ iframe{flex:1;width:100%;min-height:0;border:0;border-radius:18px;background:tra
 #log{overflow-y:auto;color:#d9d4f5;user-select:text;overflow-wrap:anywhere}#chat form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 #say{font:inherit;color:#f6f4ff;background:#ffffff14;border:1px solid #ffffff40;border-radius:10px;height:38px;padding:9px 10px;resize:none;outline-offset:1px}#say::placeholder{color:#bdb6e0}
 #send{height:38px;padding:0 14px;border-radius:10px;background:#f6e52e;color:#17142f;font-size:13px}#send:hover{background:#fff}
+#toast{position:fixed;left:50%;top:42px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:8px 14px;border-radius:14px;background:#f6e52e;color:#17142f;font-size:13px;line-height:1.35;text-align:center;pointer-events:none;transition:opacity .3s;z-index:9}#toast.off{opacity:0}
 </style></head><body><div id="bar"><i></i><button id="pick" title="Switch or add toys"></button><button id="more" aria-pressed="false">Controls</button><button id="dark" aria-pressed="false">Backdrop</button><button id="hide">Hide</button></div>
 <section id="chat" hidden aria-label="Ask Claude to change this toy"><div id="log" aria-live="polite"></div><form><textarea id="say" rows="1" aria-label="Your request" placeholder="Ask Claude to change this toy…"></textarea><button id="send">Send</button></form></section>
+<div id="toast" class="off" role="status"></div>
 <script>
 const $=i=>document.getElementById(i);let st={},frame=null,ctl=0;
 const push=()=>frame?.contentWindow?.postMessage({fidget:1,more:st.more,dark:st.dark},'*');
@@ -26,5 +28,6 @@ const ask=async()=>{if(busy){fidget.send('stop');return}const text=$('say').valu
 $('chat').querySelector('form').onsubmit=e=>{e.preventDefault();ask()};$('say').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)ask()}};
 fidget.onChat(m=>{busy=m.busy;$('send').textContent=busy?'Stop':'Send';$('log').textContent=m.text;$('log').scrollTop=0});
 $('pick').onclick=()=>fidget.send('menu');$('hide').onclick=()=>fidget.send('hide');$('dark').onclick=()=>fidget.send('dark');$('more').onclick=()=>fidget.send('more',ctl);
+let tt;fidget.onToast(t=>{$('toast').textContent=t;$('toast').classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.add('off'),5000)});
 fidget.send('ready');
 </script></body></html>

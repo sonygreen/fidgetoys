@@ -34,8 +34,8 @@ async function sync(ask){
   try{const c=JSON.parse(await get('catalog.json'));live=good(c);mk(data('library'));fs.writeFileSync(data('library','catalog.json'),JSON.stringify(c));
     if(cfg.offline!==false)for(const t of toys())if(t.hosted&&!fs.existsSync(cached(t)))try{fs.writeFileSync(cached(t),await pull(t))}catch(e){console.error(e)}
     const keep=new Set(['catalog.json',...toys().filter(t=>t.hosted).map(t=>path.basename(cached(t)))]);for(const f of fs.readdirSync(data('library')))if(!keep.has(f))fs.rmSync(data('library',f),{force:true});
-    if(ask){seq++;tell();dialog.showMessageBox({message:'Your toys are up to date.',detail:`${toys().filter(t=>!t.mine).length} toys in the library.`})}}
-  catch(e){if(ask)dialog.showMessageBox({message:'Couldn’t reach the toy library.',detail:'The toys already in the app still work.'})}}
+    if(ask){seq++;tell();toast(`Your toys are up to date. ${toys().filter(t=>!t.mine).length} toys in the library.`)}}
+  catch(e){if(ask)toast('Couldn’t reach the toy library. The toys already here still work.')}}
 function offline(on){cfg.offline=on;save();if(on)sync();else for(const f of(()=>{try{return fs.readdirSync(data('library'))}catch{return[]}})())if(f.endsWith('.html'))fs.rmSync(data('library',f),{force:true})}
 
 // Added to every toy: the window's bar shows or hides its controls, and errors are reported back.
@@ -51,6 +51,10 @@ async function serve(req){
   }catch(e){return send(`<body style="font:15px system-ui;color:#fff;background:#262148;padding:20px;border-radius:18px">Couldn’t open this toy: ${String(e.message).replace(/[<&]/g,'')}.</body>`,html)}
 }
 const tell=()=>{const c=current();win?.webContents.send('state',{id:c.id,name:c.name,seq,dark:!!cfg.dark,more:extra>0,edited:!!c.edited,key:mac?'Option+Shift+F':'Alt+Shift+F'})},note=(text,busy=false)=>win?.webContents.send('chat',{text,busy,id:job?.id||current().id});
+// Messages appear inside the toy window. A pop-up box would stop the whole app on a Mac until someone found it and clicked OK.
+function toast(text){showWin();win?.webContents.send('toast',text)}
+dialog.showErrorBox=(t,m)=>console.error(t,m);
+function dock(on){if(!mac)return;app.setActivationPolicy(on?'regular':'accessory');if(win?.isVisible())setTimeout(showWin,300)}
 function choose(id){if(extra)grow(0);cfg.toy=id;save();tell()}
 function grow(n){const b=win.getBounds(),a=screen.getDisplayMatching(b).workArea,h=b.height-extra+n,w=n?Math.max(b.width,340):b.width;
   if(n)extra=Math.min(n,a.height-(b.height-extra));else extra=0;
@@ -120,15 +124,15 @@ function menu(){const c=current();return Menu.buildFromTemplate([
   ...toys().map(t=>({label:t.name+(t.edited?' (changed)':''),type:'radio',checked:t.id===c.id,click:()=>{choose(t.id);showWin()}})),{type:'separator'},
   ...(c.edited?[{label:`Undo last change to ${c.name}`,enabled:!job,click:()=>undo(c)},{label:`Put ${c.name} back to the original`,enabled:!job,click:()=>{fs.rmSync(edited(c.id),{force:true});fs.rmSync(data('history',c.id),{recursive:true,force:true});seq++;tell()}},{type:'separator'}]:[]),
   {label:'Check for new toys',click:()=>sync(true)},{label:'Keep toys available offline',type:'checkbox',checked:cfg.offline!==false,click:i=>offline(i.checked)},
-  {label:'Add a toy from a file…',click:()=>add().catch(e=>dialog.showErrorBox('That toy could not be added',e.message))},
-  ...(c.mine?[{label:`Remove ${c.name}`,click:()=>{shell.trashItem(c.file).then(()=>{fs.rmSync(edited(c.id),{force:true});choose(toys()[0].id)}).catch(e=>dialog.showErrorBox('Could not remove it',e.message))}}]:[]),{type:'separator'},
+  {label:'Add a toy from a file…',click:()=>add().catch(e=>toast('That toy couldn’t be added: '+e.message))},
+  ...(c.mine?[{label:`Remove ${c.name}`,click:()=>{shell.trashItem(c.file).then(()=>{fs.rmSync(edited(c.id),{force:true});choose(toys()[0].id)}).catch(e=>toast('Couldn’t remove it: '+e.message))}}]:[]),{type:'separator'},
   {label:win.isVisible()?'Hide':'Show',accelerator:KEY,registerAccelerator:false,click:toggle},
-  {label:'Open when I log in',type:'checkbox',checked:app.getLoginItemSettings().openAtLogin,click:i=>app.setLoginItemSettings({openAtLogin:i.checked})},{label:'Quit Fidgetoy',click:()=>app.quit()}])}
+  ...(mac?[{label:'Show in Dock',type:'checkbox',checked:!!cfg.dock,click:i=>{cfg.dock=i.checked;save();dock(cfg.dock)}}]:[]),{label:'Open when I log in',type:'checkbox',checked:app.getLoginItemSettings().openAtLogin,click:i=>app.setLoginItemSettings({openAtLogin:i.checked})},{label:'Quit Fidgetoy',click:()=>app.quit()}])}
 
 app.on('second-instance',()=>win&&showWin());app.on('activate',()=>win&&showWin());
 app.whenReady().then(()=>{
-  if(mac)app.setActivationPolicy('accessory'); // no Dock icon
-  cfg=json(data('fidget.json'))||{};live=good(json(data('library','catalog.json')));
+  cfg=json(data('fidget.json'))||{};if(mac)app.setActivationPolicy(cfg.dock?'regular':'accessory'); // no Dock icon unless asked for
+  live=good(json(data('library','catalog.json')));
   protocol.handle('toy',serve);const s=session.defaultSession;
   s.setPermissionRequestHandler((w,p,cb)=>cb(false));s.setPermissionCheckHandler(()=>false); // no camera, no microphone, nothing
   s.webRequest.onBeforeRequest((d,cb)=>{let ok=false;try{const u=new URL(d.url);ok=['toy:','data:','blob:','devtools:'].includes(u.protocol)||(u.protocol==='https:'&&HOSTS.has(u.hostname))}catch{}cb({cancel:!ok})});
