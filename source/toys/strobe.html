@@ -571,7 +571,7 @@ for(const[i,v]of[['t2d',true],['t3d',false]])$(i).addEventListener('click',()=>{
 $('recenter').addEventListener('click',()=>{Object.assign(view,{z:1,x:0,y:0,az:0,el:.62});size()});
 let where='toy';function tab(n){where=n;for(const k of['toy','hue','effects','saved'])$('t'+k).setAttribute('aria-pressed',k===n);$('forms').hidden=n!=='toy';$('hue').hidden=n!=='hue';$('saved').hidden=n!=='saved';$('effects').hidden=n!=='effects';$('play').hidden=n!=='toy'||editing;$('shape').hidden=n!=='toy'||!editing;size()}
 for(const k of['toy','hue','effects','saved'])$('t'+k).addEventListener('click',()=>tab(k));
-$('recenter').innerHTML=HOME;$('dice').innerHTML=DICE+'<span>Randomize</span>';$('dice').style.cssText='display:flex;align-items:center;justify-content:center;gap:6px';const markFx=fxUI($('effects'),()=>fx,f=>{fx=f;save();wake()});addEventListener('fidget-shake',()=>{fx=randomFx();markFx();wake()});
+$('recenter').innerHTML=HOME;$('dice').innerHTML=DICE+'<span>Randomize</span>';$('dice').style.cssText='display:flex;align-items:center;justify-content:center;gap:6px';const markFx=fxUI($('effects'),()=>fx,f=>{fx=f;save();wake()});
 presetUI($('saved'),'golden-strobe',()=>({...state(),rpm,fps}),p=>{boot(p);if(Number.isFinite(p.rpm))rpm=Math.max(0,Math.min(750,p.rpm));setFps(Number.isFinite(p.fps)?p.fps:24);if(editing)params();markFx();size();show()},p=>(PALS[p.pal]||PALS[0]).c);
 // Randomize everything, or just the colors on the Colors tab. The motor stays as you left it.
 $('dice').addEventListener('click',()=>{if(where==='effects'){fx=randomFx();markFx();save();wake();return}if(where!=='hue')fx=Math.random()<.35?randomFx():{};markFx();pal=Math.random()*PALS.length|0;paint=anyOf([1,1,2,3,4]);mode_=Math.random()<.6?'Normal':anyOf(GPU_MODES);op=mode_==='Normal'&&Math.random()<.7?1:between(.5,1);
@@ -602,7 +602,9 @@ $('fps').addEventListener('input',e=>setFps(snap(+e.target.value,fpsMarks(),.4))
 $('tune').addEventListener('click',()=>{if(!fps)setFps(24);const f=sweet()[0]*60;rpm=Math.min(750,f*fps);speeds()});
 
 // ---- Edit shape ----------------------------------------------------------
-const save=()=>{try{localStorage.setItem('golden-strobe',JSON.stringify(state()))}catch(_){}};
+// Random, or a shake of the window: everything changes, but your own settings stay saved until you touch the controls
+let hush=false;addEventListener('fidget-shake',()=>{hush=true;$('tabs').parentElement.addEventListener('pointerdown',()=>hush=false,{once:true,capture:true});tab('toy');$(Math.random()<.5?'t2d':'t3d').click();$('dice').click();fx=randomFx();markFx();wake()});
+const save=()=>{if(hush)return;try{localStorage.setItem('golden-strobe',JSON.stringify(state()))}catch(_){}};
 function params(){const f=FORMS[form];
  $('params').innerHTML=f.p.map((p,i)=>`<label><span>${p[0]}<output id="o${i}"></output></span><input type="range" id="p${i}" data-i="${i}" min="${p[1]}" max="${p[2]}" step="any"></label>`).join('');values();parts()}
 function values(){const f=FORMS[form];f.p.forEach((p,i)=>{const e=$('p'+i);if(!e)return;e.value=f.g.v[i];$('o'+i).textContent=f.g.v[i].toFixed(p[4])+(i===1?'°':'')})}
