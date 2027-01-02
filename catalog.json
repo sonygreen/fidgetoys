@@ -1,6 +1,90 @@
 {
  "toys": [
   {
+   "id": "tessellate",
+   "name": "Tessellate",
+   "file": "Tessellate.html",
+   "v": 1,
+   "sha": "618ace04835d7e7e329db44480e773c919ec1ef1fc7b843295ab72584352f690"
+  },
+  {
+   "id": "infinity-disc",
+   "name": "Infinity disc",
+   "file": "Infinity disc.html",
+   "v": 1,
+   "sha": "b7344b464a1ca01f19e14ab710747e3ec0f5d41d75a08acfed478ae76f8f75cb"
+  },
+  {
+   "id": "morph",
+   "name": "Morph",
+   "file": "Morph.html",
+   "v": 1,
+   "sha": "7de0569fc8924266b9cd828d96df60f9c0d07f9f704cd3b5e3a5a7212e599222"
+  },
+  {
+   "id": "endless-zoom",
+   "name": "Endless zoom",
+   "file": "Endless zoom.html",
+   "v": 1,
+   "sha": "46dbf26fa7898d6b1a93527c38b83098d81da8c5f672da01dacf332583737730"
+  },
+  {
+   "id": "which-way-is-down",
+   "name": "Which way is down",
+   "file": "Which way is down.html",
+   "v": 1,
+   "sha": "510f2c03490ae803450913ba69a22966fba516b433bd175b611b57f5d5900aea"
+  },
+  {
+   "id": "impossible-blocks",
+   "name": "Impossible blocks",
+   "file": "Impossible blocks.html",
+   "v": 1,
+   "sha": "2121b25190082cc1706710c8c0ce83dd25bad2b4e2545eebcd36c8d0d1d0cd95"
+  },
+  {
+   "id": "peel",
+   "name": "Peel",
+   "file": "Peel.html",
+   "v": 1,
+   "sha": "df80095344c52a5ee216c5bc77ade050a2a6819f9232bb82e9a3fb5d336df77b"
+  },
+  {
+   "id": "goo",
+   "name": "Goo",
+   "file": "Goo.html",
+   "v": 1,
+   "sha": "d8dc7e1e9976033feddd4d0f978896e1e404af97d79dd3f480835bcfb072a7d2"
+  },
+  {
+   "id": "flock",
+   "name": "Flock",
+   "file": "Flock.html",
+   "v": 1,
+   "sha": "86df221b3fd60b5f8938b597b906d9237db89dd5fe2577daa02b1c4c49bcbbdc"
+  },
+  {
+   "id": "silk",
+   "name": "Silk",
+   "file": "Silk.html",
+   "v": 1,
+   "sha": "3403072e2eec6d9fe17a915647f6ca6daefe5a01b6f44290c4677729582c414e"
+  },
+  {
+   "id": "clay",
+   "name": "Clay",
+   "file": "Clay.html",
+   "v": 1,
+   "sha": "fcd450b0182d6ddcd660f7ff04e285764152e25f783861a93a5227f9aa587da0"
+  },
+  {
+   "id": "attractor",
+   "name": "Attractor",
+   "file": "Attractor.html",
+   "v": 1,
+   "sha": "bac49777d582c91acca0e23d6676b88e642460a14a9fdb8ed9c0f989e89cbc49"
+  },
+  {
    "id": "my-466f75722d646f742073706972616c2032",
    "name": "Four-dot spiral",
    "file": "Four-dot spiral.html",

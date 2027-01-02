@@ -1,0 +1,23 @@
+// One ribbon wound from pole to pole. It remembers its shape, so a pulled stretch ripples back along the whole length.
+const ND=72,AC=6,MAXL=1100,KIND=['Ball','Pear','Apple','Star'],off=new Float32Array(ND*3),vel=new Float32Array(ND*3);let grab=null,open=0,still=0;
+const K=kit('peel',{pal:'Citrus',turns:7,wide:70,open:0,spring:45,form:0,d3:true},{hint:'Grab the ribbon and unwind it. Let go and it springs back.',hint3:'Pull it in any direction.',
+  sliders:[['turns','Turns',2,16],['wide','Ribbon',15,100],['open','Unwind',0,100],['spring','Spring',5,100]],buttons:[[()=>KIND[S.form],()=>{S.form=(S.form+1)%4;still=0}]]}),S=K.S;S.form=lim(S.form|0,0,3);open=S.open/100;
+function surf(f,a){let r=Math.sin(f),y=Math.cos(f);if(S.form===1){r*=.80-.24*y;y=y*.98+.02}else if(S.form===2){r*=1.02+.10*y;y=y*.84-.30*Math.exp(-r*r*9)*Math.sign(y)}else if(S.form===3){const k=1+.20*Math.cos(5*a);r*=k*.9;y*=.9}return[.84*r,.84*y]}
+// t runs 0 to 1 along the ribbon, s from -1 to 1 across it
+const spot=(t,s)=>{const f=Math.PI*lim(t*(1+1/S.turns)-.5/S.turns+s*S.wide/100*.5/S.turns,0,1),a=TAU*S.turns*t+.6,[r,y]=surf(f,a),o=open*t,q=1-open*.45*t;return[r*Math.cos(a)*q,y*(1-open*.35)+open*.55-o*1.25,r*Math.sin(a)*q]};
+const bend=(t,k)=>{const x=t*(ND-1),i=Math.min(ND-2,x|0),f=x-i,g=f*f*(3-2*f);return off[i*3+k]+(off[i*3+3+k]-off[i*3+k])*g};
+const at=(t,s)=>{const p=spot(t,s);for(let k=0;k<3;k++)p[k]+=bend(t,k);return p};
+const P=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 n;layout(location=2)in vec2 t;out vec3 N;out vec2 T;void main(){gl_Position=pj(a);N=Rv*n;T=t;}`,`in vec3 N;in vec2 T;uniform float turns;out vec4 o;void main(){vec3 n=normalize(N);bool inside=!gl_FrontFacing;if(n.z<0.)n=-n;float u=T.x*turns,k=abs(T.y);int i=int(mod(floor(u),5.)),j=int(mod(floor(u)+1.,5.));vec3 c=mix(pal[i],pal[j],smoothstep(.55,1.,fract(u)));c=mx(pal[(i+2)%5],c);if(inside)c=mix(mix(c,pal[2],.5),vec3(1),.42)*.80;else c=mix(c,vec3(1),.20*smoothstep(.80-.02,.80+.02,k));o=vec4(shade(c,n,inside?.15:.7),1.)*op;}`);
+const skin=mesh([3,3,2]);let buf=null,rows=0,shape_='';
+function draw(){const L=Math.min(MAXL,S.turns*64+40);if(L!==rows){rows=L;buf=new Float32Array((L+1)*(AC+1)*8);const I=[];for(let i=0;i<L;i++)for(let j=0;j<AC;j++){const a=i*(AC+1)+j;I.push(a,a+AC+1,a+1,a+1,a+AC+1,a+AC+2)}skin.index(new Uint32Array(I))}
+  for(let i=0;i<=L;i++)for(let j=0;j<=AC;j++){const t=i/L,s=j/AC*2-1,end=Math.min(1,Math.sqrt(Math.min(t,1-t)*S.turns*3+.0004)),p=at(t,s*end),o=(i*(AC+1)+j)*8;buf[o]=p[0];buf[o+1]=p[1];buf[o+2]=p[2];buf[o+6]=t;buf[o+7]=s}
+  for(let i=0;i<=L;i++)for(let j=0;j<=AC;j++){const W=AC+1,q=(a,b)=>(lim(a,0,L)*W+lim(b,0,AC))*8,a=q(i-1,j),b=q(i+1,j),c=q(i,j-1),d=q(i,j+1),ux=buf[b]-buf[a],uy=buf[b+1]-buf[a+1],uz=buf[b+2]-buf[a+2],vx=buf[d]-buf[c],vy=buf[d+1]-buf[c+1],vz=buf[d+2]-buf[c+2],o=q(i,j);let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1;buf[o+3]=x/l;buf[o+4]=y/l;buf[o+5]=z/l}
+  skin.set(buf)}
+K.frame=dt=>{const go=S.open/100;let busy=!!grab;if(Math.abs(go-open)>.002){open+=(go-open)*(1-Math.exp(-dt*9));busy=true}else open=go;const h=Math.min(dt||.016,.033)/6,home=(grab?16:14+S.spring*1.3),link=2600,dr=Math.exp(-h*(1.6+S.spring/100*1.6));let most=0;
+  for(let q=0;q<6;q++){for(let i=0;i<ND;i++)for(let k=0;k<3;k++){const o=i*3+k,a=off[o],l=i?off[o-3]:0,r=i<ND-1?off[o+3]:a,pinned=i===0?400:0;vel[o]=(vel[o]+((l+r-2*a)*link-a*(home+pinned))*h)*dr}
+    for(let i=0;i<ND*3;i++){off[i]+=vel[i]*h;if(q===5)most=Math.max(most,Math.abs(vel[i])*.02,Math.abs(off[i]))}if(grab)for(let k=0;k<3;k++){off[grab.i*3+k]=grab.to[k];vel[grab.i*3+k]=0}}
+  if(most>.0025)busy=true;else if(!grab){off.fill(0);vel.fill(0)}draw();clear();solid();use(P,{turns:S.turns});skin.draw();return busy};
+touch(K,{down(p){let best=-1,bd=9,z=0;for(let i=1;i<ND*6;i++){const t=i/(ND*6),q=at(t,0),s=K.proj(...q),d=Math.hypot(s.x-p.x,s.y-p.y)-s.d*.12;if(d<bd){bd=d;best=t;z=s.d}}if(best<0||bd>.5)return;const i=Math.max(2,Math.round(best*(ND-1))),w=K.facing(p,z);grab={i,z,w,base:[off[i*3],off[i*3+1],off[i*3+2]],to:[off[i*3],off[i*3+1],off[i*3+2]]}},
+  move(p){if(!grab)return;const w=K.facing(p,grab.z);grab.to=[w.x-grab.w.x+grab.base[0],w.y-grab.w.y+grab.base[1],w.z-grab.w.z+grab.base[2]].map(v=>lim(v,-1.7,1.7))},up(x,y){if(grab&&(x||y)){const w=K.across(x,y);for(let k=0;k<3;k++)vel[grab.i*3+k]=lim(w[k],-6,6)}grab=null},cancel(){grab=null}});
+K.random=()=>{S.turns=Math.round(between(3,15));S.wide=Math.round(between(30,95));S.open=Math.random()<.4?0:Math.round(between(10,90));S.spring=Math.round(between(10,95));S.form=Math.random()*4|0};K.reload=()=>{S.form=lim(S.form|0,0,3);K.sync();K.wake()};
+K.start();
