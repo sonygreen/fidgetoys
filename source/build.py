@@ -20,7 +20,7 @@ def page(n,d,x,h):
 {r(n+'.js')}}}
 </script></body></html>
 '''
-for n,d in D.items():open(f'Toytoys/{n}.html','w').write(page(n,d,r('chain.js') if n.startswith('Four') else '',300 if n=='Sand' else 282))
+for n,d in D.items():open(f'built/{n}.html','w').write(page(n,d,r('chain.js') if n.startswith('Four') else '',300 if n=='Sand' else 282))
 for n,(d,ms) in NEW.items():
-    if os.path.exists(f'toys/{n}.js'):gfx=n not in('Morph','Impossible blocks');open(f'Toytoys/{n}.html','w').write((lambda h:h.replace('\nK.start();','\neasy(K);K.start();') if gfx else h)(page(n,d,(f'const MS={"true" if ms else "false"};\n'+r('gfx.js')) if n not in('Morph','Impossible blocks') else "const css=c=>`rgb(${c.map(v=>Math.round(lim(v,0,1)*255))})`,mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);" ,300)))
-open('Toytoys/Golden strobe 2.html','w').write(r('strobe.html'))
+    if os.path.exists(f'toys/{n}.js'):gfx=n not in('Morph','Impossible blocks');open(f'built/{n}.html','w').write((lambda h:h.replace('\nK.start();','\neasy(K);K.start();') if gfx else h)(page(n,d,(f'const MS={"true" if ms else "false"};\n'+r('gfx.js')) if n not in('Morph','Impossible blocks') else "const css=c=>`rgb(${c.map(v=>Math.round(lim(v,0,1)*255))})`,mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);" ,300)))
+open('built/Golden strobe 2.html','w').write(r('strobe.html'))
